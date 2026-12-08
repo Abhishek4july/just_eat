@@ -25,6 +25,26 @@ from app.api.preference import router as preference_router
 from app.api.favorite import router as favorite_router
 app = FastAPI()
 
+import time
+from fastapi import Request
+
+@app.middleware("http")
+async def measure_request_time(request: Request, call_next):
+    start_time = time.perf_counter()
+
+    response = await call_next(request)
+
+    process_time = (time.perf_counter() - start_time) * 1000
+
+    print(
+        f"{request.method} {request.url.path} "
+        f"completed in {process_time:.2f} ms"
+    )
+
+    response.headers["X-Process-Time-ms"] = f"{process_time:.2f}"
+
+    return response
+    
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["*"],
